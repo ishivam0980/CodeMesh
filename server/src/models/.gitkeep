@@ -1,0 +1,3 @@
+// Mongoose models
+// Each model maps to a MongoDB collection (User, Room, Annotation, etc.)
+
