@@ -17,6 +17,7 @@ import { verifyAccessToken } from "./src/utils/token.js";
 dotenv.config();
 
 const app = express();
+app.set("trust proxy", 1);
 const httpServer = http.createServer(app);
 
 const CLIENT_ORIGIN = process.env.CLIENT_URL || "http://localhost:5173";
