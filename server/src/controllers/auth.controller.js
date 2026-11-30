@@ -7,10 +7,12 @@ import {
   verifyRefreshToken,
 } from "../utils/token.js";
 
+const isProd = process.env.NODE_ENV === "production" || Boolean(process.env.RENDER);
+
 const COOKIE_OPTIONS = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
+  secure: isProd,
+  sameSite: isProd ? "none" : "lax",
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
 };
 
