@@ -1,0 +1,81 @@
+version: "3.9"
+
+services:
+  # ─── Frontend (React + Vite) ────────────────────────────────────────────────
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: codemesh-client
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+    environment:
+      - VITE_API_URL=http://localhost:5000
+      - VITE_SOCKET_URL=http://localhost:5000
+    depends_on:
+      - server
+    networks:
+      - codemesh-network
+
+  # ─── Backend (Node.js + Express) ────────────────────────────────────────────
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: codemesh-server
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./server:/app
+      - /app/node_modules
+    environment:
+      - PORT=5000
+      - MONGODB_URI=mongodb://mongodb:27017/codemesh
+      - JWT_SECRET=${JWT_SECRET}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GOOGLE_EMBEDDING_API_KEY=${GOOGLE_EMBEDDING_API_KEY}
+      - CHROMA_URL=http://chromadb:8000
+      - CLIENT_URL=http://localhost:5173
+    depends_on:
+      - mongodb
+      - chromadb
+    networks:
+      - codemesh-network
+
+  # ─── MongoDB ─────────────────────────────────────────────────────────────────
+  mongodb:
+    image: mongo:7
+    container_name: codemesh-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb-data:/data/db
+    networks:
+      - codemesh-network
+
+  # ─── ChromaDB (Vector Database) ──────────────────────────────────────────────
+  chromadb:
+    image: chromadb/chroma
+    container_name: codemesh-chromadb
+    ports:
+      - "8000:8000"
+    volumes:
+      - chromadb-data:/chroma/chroma
+    networks:
+      - codemesh-network
+
+# ─── Named Volumes ─────────────────────────────────────────────────────────────
+volumes:
+  mongodb-data:
+    driver: local
+  chromadb-data:
+    driver: local
+
+# ─── Networks ──────────────────────────────────────────────────────────────────
+networks:
+  codemesh-network:
+    driver: bridge
+
