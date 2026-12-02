@@ -127,6 +127,9 @@ const WorkspacePreview = ({ isCompact = false }) => {
 
   return (
   <div style={{
+    width: "100%",
+    maxWidth: "100%",
+    minWidth: 0,
     borderRadius: "20px",
     border: "1px solid #e2e8f0",
     background: "#ffffff",
@@ -202,10 +205,11 @@ const WorkspacePreview = ({ isCompact = false }) => {
     )}
 
     {/* Split: Graph + Monaco */}
-    <div style={{ display: "grid", gridTemplateColumns: isCompact ? "1fr" : "5fr 7fr", minHeight: "230px" }}>
+    <div style={{ display: "grid", gridTemplateColumns: isCompact ? "minmax(0, 1fr)" : "minmax(0, 5fr) minmax(0, 7fr)", minHeight: "230px" }}>
       {/* Left: AST graph */}
       {(!isCompact || mobilePane === "graph") && (
       <div style={{
+        minWidth: 0,
         borderRight: isCompact ? "none" : "1px solid #f1f5f9", padding: "12px",
         background: "radial-gradient(circle at 50% 40%, #f8fafc 0%, #f1f5f9 100%)",
         display: "flex", flexDirection: "column", justifyContent: "space-between",
@@ -251,16 +255,16 @@ const WorkspacePreview = ({ isCompact = false }) => {
 
       {/* Right: Monaco */}
       {(!isCompact || mobilePane === "code") && (
-      <div style={{ background: "#fafafa", padding: "12px", fontFamily: "monospace", fontSize: "10px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-        <div>
-          <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "1px solid #f1f5f9", paddingBottom: "7px", marginBottom: "9px" }}>
-            <span style={{ color: "#334155" }}>src/auth.js</span>
-            <span style={{ color: "#10b981" }}>Yjs CRDT · Synced</span>
+      <div style={{ minWidth: 0, background: "#fafafa", padding: "12px", fontFamily: "monospace", fontSize: "10px", display: "flex", flexDirection: "column", justifyContent: "space-between", overflowWrap: "anywhere", wordBreak: "break-word" }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: "8px", borderBottom: "1px solid #f1f5f9", paddingBottom: "7px", marginBottom: "9px", minWidth: 0 }}>
+            <span style={{ color: "#334155", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>src/auth.js</span>
+            <span style={{ color: "#10b981", flexShrink: 0 }}>Yjs CRDT · Synced</span>
           </div>
-          <div style={{ lineHeight: "1.75", color: "#64748b" }}>
-            <div style={{ display: "flex", gap: "8px" }}>
-              <span style={{ width: 14, textAlign: "right", color: "#cbd5e1", userSelect: "none" }}>12</span>
-              <span><span style={{ color: "#7c3aed" }}>export const</span> <span style={{ color: "#1d4ed8" }}>verifyToken</span> = (req) =&gt; {"{"}</span>
+          <div style={{ lineHeight: "1.75", color: "#64748b", minWidth: 0 }}>
+            <div style={{ display: "flex", gap: "8px", minWidth: 0 }}>
+              <span style={{ width: 14, flexShrink: 0, textAlign: "right", color: "#cbd5e1", userSelect: "none" }}>12</span>
+              <span style={{ minWidth: 0, flex: 1 }}><span style={{ color: "#7c3aed" }}>export const</span> <span style={{ color: "#1d4ed8" }}>verifyToken</span> = (req) =&gt; {"{"}</span>
             </div>
             {[13, 14].map((ln) => (
               <div key={ln} style={{ display: "flex", gap: "8px", background: "#eff6ff", borderLeft: "2px solid #3b82f6", paddingLeft: "2px", marginLeft: "-2px", borderRadius: "0 3px 3px 0" }}>
@@ -383,8 +387,8 @@ const UploadPage = () => {
 
   return (
     <div style={{
-      minHeight: "100vh", background: "#ffffff", color: "#0f172a",
-      display: "flex", flexDirection: "column", overflowX: "hidden",
+      minHeight: "100vh", width: "100%", background: "#ffffff", color: "#0f172a",
+      display: "flex", flexDirection: "column", overflowX: "clip",
       fontFamily: "system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif",
     }}>
 
@@ -430,15 +434,16 @@ const UploadPage = () => {
         <section style={{ background: "linear-gradient(180deg, #f8fafc 0%, #ffffff 100%)" }}>
           <div className="container hero-grid" style={{ paddingTop: isMobile ? "28px" : "56px", paddingBottom: isMobile ? "48px" : "72px" }}>
             {/* Left text + upload */}
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
-              <div className="pill-status" style={{ marginBottom: isMobile ? "14px" : "20px", fontFamily: "monospace", fontSize: isCompact ? "11px" : "12px" }}>
-                <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#10b981", display: "inline-block" }} />
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", width: "100%", minWidth: 0 }}>
+              <div className="pill-status" style={{ marginBottom: isMobile ? "14px" : "20px", fontFamily: "monospace", fontSize: isCompact ? "10.5px" : "12px", maxWidth: "100%" }}>
+                <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#10b981", display: "inline-block", flexShrink: 0 }} />
                 Collaborative Code Visualization Platform
               </div>
 
               <h1 style={{
-                fontSize: "clamp(30px, 5vw, 54px)", fontWeight: 800,
+                fontSize: "clamp(26px, 6.2vw, 54px)", fontWeight: 800,
                 lineHeight: 1.08, letterSpacing: "-0.03em", color: "#0f172a", marginBottom: "16px",
+                maxWidth: "100%", overflowWrap: "break-word",
               }}>
                 Codebases aren't{" "}
                 <span style={{ background: "linear-gradient(135deg,#10b981,#3b82f6)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
@@ -473,7 +478,7 @@ const UploadPage = () => {
               </div>
 
               {/* Upload zone */}
-              <div id="upload-zone" style={{ width: "100%", maxWidth: "520px" }}>
+              <div id="upload-zone" style={{ width: "100%", maxWidth: "520px", minWidth: 0 }}>
                 <UploadZone onUpload={upload} loading={loading} error={error} />
               </div>
               <p style={{ marginTop: "11px", fontSize: "11.5px", color: "#94a3b8" }}>
@@ -482,7 +487,7 @@ const UploadPage = () => {
             </div>
 
             {/* Right / Below on mobile: workspace preview */}
-            <div className="preview-col">
+            <div className="preview-col" style={{ width: "100%", minWidth: 0 }}>
               <WorkspacePreview isCompact={isCompact} />
             </div>
           </div>
@@ -531,7 +536,7 @@ const UploadPage = () => {
         </section>
 
         {/* ─── Feature Cards (swipeable on mobile) ─── */}
-        <section style={{ borderTop: "1px solid #f1f5f9", background: "#fafafa" }}>
+        <section style={{ borderTop: "1px solid #f1f5f9", background: "#fafafa", overflowX: "hidden" }}>
           <div className="container" style={{ paddingTop: "64px", paddingBottom: "64px" }}>
             <div style={{ marginBottom: "36px" }}>
               <div className="section-label" style={{ color: "#3b82f6" }}>Core Capabilities</div>
@@ -691,10 +696,11 @@ const UploadPage = () => {
         * { box-sizing: border-box; }
 
         .container {
+          width: 100%;
           max-width: 1240px;
           margin: 0 auto;
-          padding-left: 20px;
-          padding-right: 20px;
+          padding-left: clamp(14px, 4vw, 20px);
+          padding-right: clamp(14px, 4vw, 20px);
         }
         @media (min-width: 1024px) {
           .container {
@@ -711,7 +717,7 @@ const UploadPage = () => {
           align-items: center;
         }
         @media (max-width: 920px) {
-          .hero-grid { grid-template-columns: 1fr; gap: 32px; }
+          .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
         }
 
         /* Section labels */
@@ -766,11 +772,11 @@ const UploadPage = () => {
           overflow-x: auto;
           scroll-snap-type: x mandatory;
           -webkit-overflow-scrolling: touch;
-          scroll-padding-left: 20px;
-          margin-left: -20px;
-          margin-right: -20px;
-          padding-left: 20px;
-          padding-right: 20px;
+          scroll-padding-left: clamp(14px, 4vw, 20px);
+          margin-left: calc(-1 * clamp(14px, 4vw, 20px));
+          margin-right: calc(-1 * clamp(14px, 4vw, 20px));
+          padding-left: clamp(14px, 4vw, 20px);
+          padding-right: clamp(14px, 4vw, 20px);
           padding-bottom: 10px;
           scrollbar-width: none;
           -ms-overflow-style: none;
@@ -828,6 +834,7 @@ const UploadPage = () => {
         .pill-status {
           display: inline-flex;
           align-items: center;
+          flex-wrap: wrap;
           gap: 6px;
           padding: 4px 12px;
           border-radius: 999px;
@@ -836,6 +843,7 @@ const UploadPage = () => {
           font-size: 11px;
           color: #059669;
           font-weight: 500;
+          max-width: 100%;
         }
 
         /* Nav buttons */

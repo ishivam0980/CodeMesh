@@ -62,9 +62,12 @@ const UploadZone = ({ onUpload, loading = false, error = null }) => {
   };
 
   const dropStyle = {
+    width: "100%",
+    maxWidth: "100%",
+    boxSizing: "border-box",
     border: `2px dashed ${dragOver ? "#10b981" : "#d1d5db"}`,
     borderRadius: "16px",
-    padding: isCompact ? "28px 16px" : "40px 24px",
+    padding: isCompact ? "24px 14px" : "40px 24px",
     textAlign: "center",
     cursor: loading ? "not-allowed" : "pointer",
     background: dragOver ? "rgba(16,185,129,0.04)" : "#f9fafb",
@@ -74,7 +77,7 @@ const UploadZone = ({ onUpload, loading = false, error = null }) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+    <form onSubmit={handleSubmit} style={{ width: "100%", maxWidth: "100%", minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
       {/* Drop Zone */}
       <div
         style={dropStyle}
