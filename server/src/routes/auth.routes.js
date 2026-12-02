@@ -3,6 +3,7 @@ import { body } from "express-validator";
 import {
   register,
   login,
+  googleAuth,
   refresh,
   logout,
   getMe,
@@ -42,6 +43,7 @@ const loginValidation = [
 // Routes
 router.post("/register", authLimiter, registerValidation, register);
 router.post("/login", authLimiter, loginValidation, login);
+router.post("/google", authLimiter, googleAuth);
 router.post("/refresh", refresh);
 router.post("/logout", logout);
 router.get("/me", requireAuth, getMe);

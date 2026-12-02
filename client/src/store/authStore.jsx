@@ -97,6 +97,14 @@ export const AuthProvider = ({ children }) => {
     return registeredUser;
   };
 
+  const loginWithGoogle = async (googlePayload) => {
+    const response = await api.post("/api/auth/google", googlePayload);
+    const { user: googleUser, accessToken: token } = response.data;
+    updateAccessToken(token);
+    setUser(googleUser);
+    return googleUser;
+  };
+
   const logout = async () => {
     try {
       await api.post("/api/auth/logout");
@@ -117,6 +125,7 @@ export const AuthProvider = ({ children }) => {
         loading,
         login,
         register,
+        loginWithGoogle,
         logout,
         setGuestSession,
       }}

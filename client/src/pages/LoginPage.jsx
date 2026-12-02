@@ -2,14 +2,16 @@ import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../store/authStore.jsx";
 import AuthLayout, { AuthField, AuthSubmitButton } from "../components/auth/AuthLayout.jsx";
+import GoogleAuthButton from "../components/auth/GoogleAuthButton.jsx";
 
 export const LoginPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -32,6 +34,11 @@ export const LoginPage = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleGoogleSuccess = async (googleAccessToken) => {
+    await loginWithGoogle({ accessToken: googleAccessToken });
+    navigate(from, { replace: true });
   };
 
   return (
@@ -66,8 +73,16 @@ export const LoginPage = () => {
           onChange={(e) => setPassword(e.target.value)}
         />
 
-        <AuthSubmitButton loading={loading} label="Sign In" loadingLabel="Signing in..." />
+        <AuthSubmitButton loading={loading || googleLoading} label="Sign In" loadingLabel="Signing in..." />
       </form>
+
+      <GoogleAuthButton
+        label="Continue with Google"
+        disabled={loading}
+        onLoadingChange={setGoogleLoading}
+        onSuccess={handleGoogleSuccess}
+        onError={setError}
+      />
     </AuthLayout>
   );
 };

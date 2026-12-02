@@ -17,6 +17,43 @@ const COOKIE_OPTIONS = {
 };
 
 /**
+ * Issues access + refresh JWTs, persists refresh token atomically (capped at 10),
+ * sets cross-site httpOnly cookie, and returns serialized user payload.
+ */
+const issueSessionResponse = async (res, user, statusCode = 200) => {
+  const accessToken = signAccessToken({
+    id: user._id,
+    email: user.email,
+    name: user.name,
+  });
+  const refreshToken = signRefreshToken({ id: user._id });
+
+  await User.updateOne(
+    { _id: user._id },
+    {
+      $push: {
+        refreshTokens: {
+          $each: [refreshToken],
+          $slice: -10,
+        },
+      },
+    }
+  );
+
+  res.cookie("refreshToken", refreshToken, COOKIE_OPTIONS);
+
+  return res.status(statusCode).json({
+    user: {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      avatar: user.avatar || "",
+    },
+    accessToken,
+  });
+};
+
+/**
  * POST /api/auth/register
  */
 export const register = async (req, res) => {
@@ -35,33 +72,15 @@ export const register = async (req, res) => {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const user = new User({
+    const user = await User.create({
       name: name.trim(),
       email: normalizedEmail,
       passwordHash,
+      authProvider: "local",
       refreshTokens: [],
     });
 
-    const accessToken = signAccessToken({
-      id: user._id,
-      email: user.email,
-      name: user.name,
-    });
-    const refreshToken = signRefreshToken({ id: user._id });
-
-    user.refreshTokens.push(refreshToken);
-    await user.save();
-
-    res.cookie("refreshToken", refreshToken, COOKIE_OPTIONS);
-
-    return res.status(201).json({
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-      },
-      accessToken,
-    });
+    return await issueSessionResponse(res, user, 201);
   } catch (error) {
     console.error("❌ Registration error:", error);
     return res.status(500).json({ error: "Failed to register account." });
@@ -86,44 +105,123 @@ export const login = async (req, res) => {
       return res.status(400).json({ error: "Invalid email or password." });
     }
 
+    if (!user.passwordHash) {
+      return res.status(400).json({
+        error: "This account uses Google Sign-In. Please continue with Google.",
+      });
+    }
+
     const isMatch = await bcrypt.compare(password, user.passwordHash);
     if (!isMatch) {
       return res.status(400).json({ error: "Invalid email or password." });
     }
 
-    const accessToken = signAccessToken({
-      id: user._id,
-      email: user.email,
-      name: user.name,
-    });
-    const refreshToken = signRefreshToken({ id: user._id });
-
-    // Keep up to 10 active refresh tokens atomically
-    await User.updateOne(
-      { _id: user._id },
-      {
-        $push: {
-          refreshTokens: {
-            $each: [refreshToken],
-            $slice: -10,
-          },
-        },
-      }
-    );
-
-    res.cookie("refreshToken", refreshToken, COOKIE_OPTIONS);
-
-    return res.json({
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-      },
-      accessToken,
-    });
+    return await issueSessionResponse(res, user, 200);
   } catch (error) {
     console.error("❌ Login error:", error);
     return res.status(500).json({ error: "Failed to log in." });
+  }
+};
+
+/**
+ * POST /api/auth/google
+ * Verifies a Google OAuth2 access token (or ID token), links/creates the user, and issues session JWTs.
+ */
+export const googleAuth = async (req, res) => {
+  try {
+    const { accessToken: googleAccessToken, idToken } = req.body || {};
+
+    if (!googleAccessToken && !idToken) {
+      return res.status(400).json({ error: "Google authentication token is required." });
+    }
+
+    const expectedClientId = (process.env.GOOGLE_CLIENT_ID || "").trim();
+    let googleProfile = null;
+
+    if (googleAccessToken) {
+      const [tokenInfoRes, userInfoRes] = await Promise.all([
+        fetch(`https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${encodeURIComponent(googleAccessToken)}`),
+        fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+          headers: { Authorization: `Bearer ${googleAccessToken}` },
+        }),
+      ]);
+
+      if (!tokenInfoRes.ok || !userInfoRes.ok) {
+        return res.status(401).json({ error: "Invalid or expired Google session. Please try again." });
+      }
+
+      const tokenInfo = await tokenInfoRes.json();
+      const userInfo = await userInfoRes.json();
+
+      const audience = tokenInfo.azp || tokenInfo.aud;
+      if (expectedClientId && audience && audience !== expectedClientId) {
+        return res.status(401).json({ error: "Google token client mismatch." });
+      }
+
+      const isVerified = tokenInfo.email_verified === "true" || tokenInfo.email_verified === true || userInfo.email_verified === true;
+      if (!isVerified || !userInfo.email) {
+        return res.status(401).json({ error: "Google account email is not verified." });
+      }
+
+      googleProfile = {
+        sub: userInfo.sub,
+        email: userInfo.email.toLowerCase().trim(),
+        name: (userInfo.name || userInfo.email.split("@")[0]).trim(),
+        picture: userInfo.picture || "",
+      };
+    } else {
+      const tokenInfoRes = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`
+      );
+      if (!tokenInfoRes.ok) {
+        return res.status(401).json({ error: "Invalid or expired Google credential." });
+      }
+      const tokenInfo = await tokenInfoRes.json();
+
+      if (expectedClientId && tokenInfo.aud !== expectedClientId) {
+        return res.status(401).json({ error: "Google credential audience mismatch." });
+      }
+
+      const isVerified = tokenInfo.email_verified === "true" || tokenInfo.email_verified === true;
+      if (!isVerified || !tokenInfo.email) {
+        return res.status(401).json({ error: "Google account email is not verified." });
+      }
+
+      googleProfile = {
+        sub: tokenInfo.sub,
+        email: tokenInfo.email.toLowerCase().trim(),
+        name: (tokenInfo.name || tokenInfo.email.split("@")[0]).trim(),
+        picture: tokenInfo.picture || "",
+      };
+    }
+
+    let user = await User.findOne({
+      $or: [{ googleId: googleProfile.sub }, { email: googleProfile.email }],
+    });
+
+    if (!user) {
+      user = await User.create({
+        name: googleProfile.name,
+        email: googleProfile.email,
+        googleId: googleProfile.sub,
+        authProvider: "google",
+        avatar: googleProfile.picture,
+        refreshTokens: [],
+      });
+    } else {
+      const updates = {};
+      if (!user.googleId) updates.googleId = googleProfile.sub;
+      if (!user.avatar && googleProfile.picture) updates.avatar = googleProfile.picture;
+      if (Object.keys(updates).length > 0) {
+        await User.updateOne({ _id: user._id }, { $set: updates });
+        Object.assign(user, updates);
+      }
+    }
+
+    return await issueSessionResponse(res, user, 200);
+  } catch (error) {
+    console.error("❌ Google OAuth error:", error);
+    return res.status(500).json({ error: "Failed to sign in with Google." });
   }
 };
 
@@ -190,6 +288,7 @@ export const refresh = async (req, res) => {
         id: user._id,
         name: user.name,
         email: user.email,
+        avatar: user.avatar || "",
       },
       accessToken: newAccessToken,
     });
@@ -229,6 +328,7 @@ export const getMe = async (req, res) => {
       id: req.user._id,
       name: req.user.name,
       email: req.user.email,
+      avatar: req.user.avatar || "",
     },
   });
 };
@@ -236,6 +336,7 @@ export const getMe = async (req, res) => {
 export default {
   register,
   login,
+  googleAuth,
   refresh,
   logout,
   getMe,

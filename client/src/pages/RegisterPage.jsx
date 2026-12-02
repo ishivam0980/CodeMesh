@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../store/authStore.jsx";
 import AuthLayout, { AuthField, AuthSubmitButton } from "../components/auth/AuthLayout.jsx";
+import GoogleAuthButton from "../components/auth/GoogleAuthButton.jsx";
 
 export const RegisterPage = () => {
   const [name, setName] = useState("");
@@ -9,8 +10,9 @@ export const RegisterPage = () => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
-  const { register } = useAuth();
+  const { register, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -30,6 +32,11 @@ export const RegisterPage = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleGoogleSuccess = async (googleAccessToken) => {
+    await loginWithGoogle({ accessToken: googleAccessToken });
+    navigate("/", { replace: true });
   };
 
   return (
@@ -75,8 +82,16 @@ export const RegisterPage = () => {
           onChange={(e) => setPassword(e.target.value)}
         />
 
-        <AuthSubmitButton loading={loading} label="Create Account" loadingLabel="Creating Account..." />
+        <AuthSubmitButton loading={loading || googleLoading} label="Create Account" loadingLabel="Creating Account..." />
       </form>
+
+      <GoogleAuthButton
+        label="Sign up with Google"
+        disabled={loading}
+        onLoadingChange={setGoogleLoading}
+        onSuccess={handleGoogleSuccess}
+        onError={setError}
+      />
     </AuthLayout>
   );
 };

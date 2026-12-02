@@ -280,7 +280,7 @@ const AuthLayout = ({
             width: "100%",
             maxWidth: showSidePanel ? "1040px" : "440px",
             display: "grid",
-            gridTemplateColumns: showSidePanel ? "minmax(0, 1.05fr) minmax(0, 440px)" : "1fr",
+            gridTemplateColumns: showSidePanel ? "minmax(0, 1.05fr) minmax(0, 440px)" : "minmax(0, 1fr)",
             gap: showSidePanel ? "56px" : "0",
             alignItems: "center",
           }}
@@ -408,6 +408,7 @@ const AuthLayout = ({
           <div
             style={{
               width: "100%",
+              minWidth: 0,
               borderRadius: "20px",
               border: "1px solid #e2e8f0",
               background: "#ffffff",
